@@ -310,16 +310,35 @@ function HostLobby({ room, roomCode, onStart, onReset }) {
   }
 
   const joinUrl = window.location.href
+  const [copied, setCopied] = useState(false)
+
+  async function handleShare() {
+    const shareData = {
+      title: 'One Night Werewolf',
+      text: `Join my One Night Werewolf game! Room code: ${roomCode}`,
+      url: joinUrl,
+    }
+    if (navigator.share) {
+      try { await navigator.share(shareData) } catch {}
+    } else {
+      await navigator.clipboard.writeText(joinUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    }
+  }
 
   return (
     <>
-      <div className="logo"><h1>Waiting Room</h1><p>Share the code below</p></div>
+      <div className="logo"><h1>Waiting Room</h1><p>Share the code or link below</p></div>
 
       <div className="card center">
         <div className="sect">Room Code</div>
         <div className="room-code">{roomCode}</div>
-        <div style={{ margin: '14px 0 4px' }}><QRCode value={joinUrl} size={120} /></div>
-        <p className="muted" style={{ marginTop: 8 }}>Scan to open or enter code manually</p>
+        <div style={{ margin: '16px 0 8px' }}><QRCode value={joinUrl} size={160} /></div>
+        <p className="muted" style={{ marginBottom: 14 }}>Scan to join, or share the link</p>
+        <button className="btn btn-gold" onClick={handleShare}>
+          {copied ? '✓ Link Copied!' : '📲 Share Link / Text'}
+        </button>
       </div>
 
       <div className="card">
@@ -484,7 +503,7 @@ function VoteScreen({ room, myId, voteTarget, setVoteTarget, voteSubmitted, onVo
         ))}
       </div>
       <button className="btn btn-red" disabled={!voteTarget} onClick={onVote}>Confirm Vote</button>
-      <p className="muted" style={{ textAlign: 'center', marginTop: 8 }}>All votes reveal simultaneously.</p>
+      <p className="muted" style={{ textAlign: 'center', marginTop: 8 }}>All votes reveal simultaneously. Ties eliminate all tied players.</p>
     </>
   )
 }
@@ -534,6 +553,19 @@ function ResultsScreen({ room, myId, onReset }) {
           )
         })}
       </div>
+      <div className="card">
+        <div className="sect">What Really Happened — Night Recap</div>
+        {(nightData.nightLog || []).map((entry, i) => (
+          <div key={i} style={{
+            display: 'flex', gap: 10, padding: '10px 0',
+            borderBottom: '1px solid var(--border)', alignItems: 'flex-start'
+          }}>
+            <span style={{ fontSize: '1.1rem', minWidth: 24, textAlign: 'center', marginTop: 1 }}>{entry.emoji}</span>
+            <span style={{ fontSize: '.9rem', lineHeight: 1.6, color: 'var(--text)' }}>{entry.text}</span>
+          </div>
+        ))}
+      </div>
+
       <div className="card">
         <div className="sect">How Everyone Voted</div>
         {players.map(p => {
